@@ -2,6 +2,8 @@
 
 ## glymotif 1.0.1
 
+CRAN release: 2026-10-22
+
 - Fixed installation from source on older versions of R.
   ([\#61](https://github.com/glycoverse/glymotif/issues/61))
 
