@@ -140,8 +140,99 @@ test_that("unresolved structures fail explicitly before occurrence matching", {
   expect_error(motif_dag(c("Gal", NA_character_), "Gal"), "missing")
   expect_error(motif_dag("{6S}Gal(a1-3)Glc(a1-", "Gal"), "floating")
   expect_error(motif_dag("{Gal(b1-4)}Gal(b1-3)GlcNAc(b1-", "Gal"), "floating")
-  expect_error(motif_dag("Hex(b1-4)GlcNAc", "Gal"), "ambiguous residue")
+  expect_error(motif_dag("Hex(b1-4)GlcNAc", "Gal"), "generic motifs")
   expect_error(motif_dag("Gal(b1-3/4)GlcNAc", "Gal"), "ambiguous linkage")
   expect_error(motif_dag("Gal", "Gal(a1-"), "reducing-end")
   expect_equal(motif_dag("Gal", "Gal")$counts[1, 1], 1)
+})
+
+test_that("generic topologies split occurrences without imputing linkages", {
+  m <- c(
+    P = "Hex(??-?)HexNAc(??-",
+    S = "NeuAc(??-?)Hex(??-?)HexNAc(??-",
+    F = "Hex(??-?)[dHex(??-?)]HexNAc(??-"
+  )
+  g <- c(
+    unname(m),
+    "NeuAc(??-?)Hex(??-?)[dHex(??-?)]HexNAc(??-",
+    paste0(m["S"], "?)", "[", m["F"], "?)]Hex(??-")
+  )
+  dag <- motif_dag(g, m, ignore_linkages = TRUE)
+  expect_equal(dag$mono_type, "generic")
+  expect_true(dag$topology_only)
+  expect_equal(
+    dag$edges,
+    tibble::tibble(parent = c("P", "P"), child = c("F", "S"))
+  )
+  expect_equal(
+    dag$counts,
+    count_motifs(g, m, ignore_linkages = TRUE)[, dag$nodes$motif]
+  )
+  expect_equal(motif_parts(dag), motif_parts(motif_dag(g, rev(m))))
+  parts <- motif_parts(dag)
+  expect_equal(
+    unname(parts$counts[, c("P:own", "P:in:S", "P:in:F", "P:in:F&S")]),
+    rbind(diag(4), c(0, 1, 1, 0))
+  )
+  expect_equal(
+    rowSums(parts$counts[, parts$parts$parent == "P"]),
+    dag$counts[, "P"]
+  )
+  d <- motif_dag(
+    g,
+    m,
+    alignments = c("terminal", "substructure", "terminal"),
+    ignore_linkages = TRUE
+  )
+  expect_equal(d$edges$child, "F")
+})
+
+test_that("ignoring linkage never invents a concrete identity or a localization", {
+  g <- "Hex(??-?)HexNAc(??-"
+  expect_error(
+    motif_dag(g, "Gal(b1-4)GlcNAc", ignore_linkages = TRUE),
+    "generic motifs"
+  )
+  expect_error(
+    motif_dag(g, c("Hex(??-", "Gal(??-?)HexNAc(??-"), ignore_linkages = TRUE),
+    "generic motifs"
+  )
+  expect_error(motif_dag(g, "Hex(b1-4)HexNAc"), "ignore_linkages")
+  expect_no_warning(
+    d <- motif_dag(g, "Hex(b1-4)HexNAc", ignore_linkages = TRUE)
+  )
+  expect_equal(d$counts[1, 1], 1)
+  expect_no_warning(count_motifs(g, "Hex(b1-4)HexNAc", ignore_linkages = TRUE))
+  expect_error(
+    motif_dag(
+      "{dHex(??-?)}Hex(??-?)HexNAc(??-",
+      "Hex(??-",
+      ignore_linkages = TRUE
+    ),
+    "floating"
+  )
+  expect_error(
+    motif_dag("{6S}Hex(??-?)HexNAc(??-", "Hex(??-", ignore_linkages = TRUE),
+    "floating"
+  )
+  both <- motif_dag(
+    c(g, "Gal(b1-4)GlcNAc"),
+    c(H = "Hex(??-", HN = g),
+    ignore_linkages = TRUE
+  )
+  expect_equal(both$mono_type, "mixed")
+  expect_true(all(both$counts == 1))
+})
+
+test_that("topological specifications retain their own matching constraints", {
+  g <- "NeuAc(??-?)Hex(??-?)HexNAc(??-?)Hex(??-?)[HexNAc(??-?)Hex(??-?)]Hex(??-?)HexNAc(??-?)HexNAc(??-"
+  for (spec in list(dynamic_motifs(2), branch_motifs())) {
+    dag <- motif_dag(g, spec, ignore_linkages = TRUE)
+    expect_equal(
+      dag$counts,
+      count_motifs(g, spec)[, dag$nodes$motif, drop = FALSE]
+    )
+    expect_equal(motif_parts(dag), motif_parts(motif_dag(g, spec)))
+    expect_equal(sum(dag$counts), sum(motif_parts(dag)$counts))
+  }
 })

@@ -24,13 +24,17 @@
 #' or resolved specification labels serve as IDs. Named copies of the same
 #' structure can have different alignments.
 #'
-#' Use concrete glycans with localized substituents and resolved internal
-#' linkages. Missing structures, floating groups and ambiguous residues or
-#' positions cause errors. An open reducing end is allowed when resolving
-#' its anomer would not introduce a match. Motif patterns can use wildcards.
-#' With `ignore_linkages = TRUE` internal linkage and anomer information
-#' is deliberately discarded. Branch specifications retain the artificial
-#' core for matching and omit it from occurrence node sets.
+#' Glycans must have a fixed topology. Generic residues such as `Hex` and
+#' `HexNAc` are supported when all motifs use generic residues. In this
+#' case a `Hex` match makes no claim about which hexose is present.
+#' Concrete glycans can also be queried with generic patterns.
+#' For topology alone, set `ignore_linkages = TRUE` or use fully unlinked
+#' patterns such as `Hex(??-?)HexNAc(??-`. Linkage-specific queries require
+#' resolved internal linkages. An open reducing end is allowed when resolving
+#' its anomer would not introduce a match. Missing structures, floating groups
+#' and ambiguous substituent positions cause errors even in topology mode.
+#' Branch specifications retain the artificial core for matching and omit
+#' it from occurrence node sets.
 #'
 #' A context is the set of immediate children having at least one occurrence
 #' containing **all** nodes of this parent occurrence on this glycan.
@@ -49,6 +53,8 @@
 #' - `counts` is a glycan-by-motif matrix. `occurrences` contains the
 #'   corresponding unique node sets, indexed by motif then glycan.
 #' - `glycans` and `ignore_linkages` record the input structures and settings.
+#'   `mono_type` summarizes the input residues (concrete, generic or mixed).
+#'   `topology_only` indicates that linkage and anomer constraints are absent.
 #'
 #' `motif_parts()` returns a list with `parts` (IDs, parent, context label,
 #' child ID vectors and own indicator), `counts` (glycans by part) and
@@ -73,6 +79,11 @@
 #' parts <- motif_parts(dag)
 #' parts$occurrences
 #' rowSums(parts$counts[, parts$parts$parent == "LacNAc", drop = FALSE])
+#'
+#' # Generic topology with two occurrences on different arms
+#' g <- "NeuAc(??-?)Hex(??-?)HexNAc(??-?)[Hex(??-?)HexNAc(??-?)]Hex(??-"
+#' m <- c(HN = "Hex(??-?)HexNAc(??-", SHN = "NeuAc(??-?)Hex(??-?)HexNAc(??-")
+#' motif_parts(motif_dag(g, m, ignore_linkages = TRUE))$counts
 #' @export
 motif_dag <- function(
   glycans,
@@ -84,16 +95,34 @@ motif_dag <- function(
   rlang::check_dots_empty()
   valid_ignore_linkages_arg(ignore_linkages)
   x <- ensure_glycans_are_structures(glycans)
-  .check_dag_glycans(x, ignore_linkages)
+  resolution <- .check_dag_glycans(x)
   args <- prepare_motif_args(
     x,
     motifs,
     alignments,
     ignore_linkages,
-    allow_duplicate_motifs = TRUE
+    allow_duplicate_motifs = TRUE,
+    warn_incompatible = FALSE
   )
   if (!length(args$motifs) || anyNA(args$motifs)) {
     cli::cli_abort("Supply at least one motif and no missing motifs.")
+  }
+  if (
+    resolution$mono_type != "concrete" &&
+      any(structure_mono_type(args$motifs) != "generic")
+  ) {
+    cli::cli_abort(c(
+      "Glycans containing generic residues require generic motifs.",
+      "i" = "Use generic patterns such as {.code Hex(??-?)HexNAc(??-}. Ignoring linkages does not determine residue identity."
+    ))
+  }
+  topology_only <- ignore_linkages ||
+    all(structure_level(args$motifs) == "topological")
+  if (!topology_only && length(resolution$ambiguous_linkages)) {
+    cli::cli_abort(c(
+      "Resolve the ambiguous linkage in glycan rows {.val {resolution$ambiguous_linkages}}.",
+      "i" = "For topology alone, set {.code ignore_linkages = TRUE} or use fully unlinked motifs."
+    ))
   }
   ids <- if (is_motif_spec(motifs)) names(args$motifs) else names(motifs)
   if (is.null(ids)) {
@@ -121,9 +150,7 @@ motif_dag <- function(
 
   # Resolve specifications once for both existing batch engines.
   counts <- do.call(count_motifs_, args)
-  if (
-    !ignore_linkages && any(grepl("?", glyrepr::get_anomer(x), fixed = TRUE))
-  ) {
+  if (!topology_only && any(grepl("?", glyrepr::get_anomer(x), fixed = TRUE))) {
     possible <- args
     possible$mode <- "lenient"
     ambiguous <- which(rowSums(do.call(count_motifs_, possible) != counts) > 0L)
@@ -169,13 +196,15 @@ motif_dag <- function(
       counts = counts,
       occurrences = hits,
       glycans = x,
+      mono_type = resolution$mono_type,
+      topology_only = topology_only,
       ignore_linkages = ignore_linkages
     ),
     class = "motif_dag"
   )
 }
 
-.check_dag_glycans <- function(x, ignore_linkages) {
+.check_dag_glycans <- function(x) {
   if (!length(x) || anyNA(x)) {
     cli::cli_abort("Supply at least one glycan and no missing structures.")
   }
@@ -184,25 +213,35 @@ motif_dag <- function(
       "Localize floating parts and substituents before building a motif DAG."
     )
   }
-  invalid <- restore_structure_graph_values(x, function(g) {
-    if (graph_mono_type(g) != "concrete") {
-      return("ambiguous residue")
-    }
-    if (any(grepl("[?/]", graph_vertex_attr(g, "sub")))) {
-      return("ambiguous substituent")
-    }
-    if (!ignore_linkages && any(grepl("[?/]", graph_linkages(g)))) {
-      return("ambiguous linkage")
-    }
-    ""
-  })
-  if (any(nzchar(invalid))) {
-    bad <- which(nzchar(invalid))
-    reason <- unique(invalid[bad])
+  index <- index_unique_structures(x)
+  types <- unique(vapply(index$graphs, graph_mono_type, character(1L)))
+  if (!all(types %in% c("generic", "concrete", "mixed"))) {
+    cli::cli_abort("Unknown residue identity in the input glycans.")
+  }
+  ambiguous_sub <- vapply(
+    index$graphs,
+    function(g) {
+      any(grepl("[?/]", graph_vertex_attr(g, "sub")))
+    },
+    logical(1L)
+  )
+  if (any(ambiguous_sub)) {
+    bad <- which(ambiguous_sub[index$restore])
     cli::cli_abort(
-      "Resolve {.val {reason}} in glycan rows {.val {bad}} before building a motif DAG."
+      "Resolve ambiguous substituent positions in glycan rows {.val {bad}}."
     )
   }
+  ambiguous_link <- vapply(
+    index$graphs,
+    function(g) {
+      any(grepl("[?/]", graph_linkages(g)))
+    },
+    logical(1L)
+  )
+  list(
+    mono_type = if (length(types) == 1L) types[[1]] else "mixed",
+    ambiguous_linkages = which(ambiguous_link[index$restore])
+  )
 }
 
 .containment_edges <- function(nodes, carriers, ignore_linkages, branch) {

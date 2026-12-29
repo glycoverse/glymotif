@@ -1,5 +1,6 @@
 # glymotif (development version)
 
+* `motif_dag()` and `motif_parts()` support generic glycan topologies with generic motifs. Use `ignore_linkages = TRUE` or fully unlinked patterns.
 * New `motif_dag()` orders motifs by structural containment on measured glycans, and `motif_parts()` counts mutually exclusive child contexts and residual occurrences.
 * `have_motif()`, `count_motif()`, `match_motif()`, and their batch and graph variants distinguish reducing-end alditols from ordinary residues in every alignment. Use a motif such as `GalNAc-ol` to match that alditol. (#68)
 * Motif extraction preserves alditol status only when the fragment retains the original reducing end, and no longer deduplicates reduced and ordinary motifs together.

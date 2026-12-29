@@ -12,7 +12,9 @@ A \code{branch_motifs_spec} object.
 \description{
 Create a specification for branch motif extraction.
 This should be passed to the \code{motifs} argument of \code{\link[=have_motifs]{have_motifs()}},
-\code{\link[=count_motifs]{count_motifs()}}, or \code{\link[=match_motifs]{match_motifs()}}.
+\code{\link[=count_motifs]{count_motifs()}}, \code{\link[=match_motifs]{match_motifs()}} or \code{\link[=motif_dag]{motif_dag()}}.
+For fully topological input, \code{ignore_linkages = TRUE} is optional.
+For input with linkage information, matching follows the extracted patterns.
 }
 \details{
 Passing \code{branch_motifs()} to the \code{motifs} argument of supported functions will:

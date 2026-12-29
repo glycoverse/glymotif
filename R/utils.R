@@ -14,6 +14,7 @@
 #' @param mode Matching mode.
 #' @param strict_floating Whether matches involving floating parts or
 #'   substituents must hold across every possible localization.
+#' @param warn_incompatible Warn about uniformly incompatible inputs unless the caller validates resolution itself.
 #' @param allow_duplicate_motifs Allow labelled copies in the containment graph.
 #' @param call The call environment used for errors.
 #'
@@ -30,6 +31,7 @@ prepare_motif_args <- function(
   mode = "strict",
   strict_floating = TRUE,
   allow_duplicate_motifs = FALSE,
+  warn_incompatible = TRUE,
   call = rlang::caller_env()
 ) {
   mode <- rlang::arg_match(mode, c("strict", "lenient"))
@@ -87,8 +89,8 @@ prepare_motif_args <- function(
     single_motif,
     call = call
   )
-  if (mode == "strict") {
-    warn_uniformly_incompatible_inputs(glycans, motifs)
+  if (mode == "strict" && warn_incompatible) {
+    warn_uniformly_incompatible_inputs(glycans, motifs, ignore_linkages)
   }
 
   new_prepared_motif_args(
@@ -135,10 +137,15 @@ validate_no_floating_motifs <- function(
 #'
 #' @param glycans A normalized glycan structure vector.
 #' @param motifs A normalized motif structure vector.
+#' @param ignore_linkages Whether to skip linkage checks.
 #'
 #' @return `NULL`, invisibly.
 #' @noRd
-warn_uniformly_incompatible_inputs <- function(glycans, motifs) {
+warn_uniformly_incompatible_inputs <- function(
+  glycans,
+  motifs,
+  ignore_linkages = FALSE
+) {
   glycan_types <- structure_mono_type(glycans)
   motif_types <- structure_mono_type(motifs)
   glycan_types <- glycan_types[!is.na(glycan_types)]
@@ -150,6 +157,10 @@ warn_uniformly_incompatible_inputs <- function(glycans, motifs) {
     all(motif_types == "concrete")
   if (all_glycans_generic && all_motifs_concrete) {
     warn_mono_type_mismatch()
+    return(invisible(NULL))
+  }
+
+  if (ignore_linkages) {
     return(invisible(NULL))
   }
 

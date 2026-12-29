@@ -2,7 +2,9 @@
 #'
 #' Create a specification for dynamic motif extraction.
 #' This should be passed to the `motifs` argument of [have_motifs()],
-#' [count_motifs()], or [match_motifs()].
+#' [count_motifs()], [match_motifs()] or [motif_dag()].
+#' For fully topological input, `ignore_linkages = TRUE` is optional.
+#' For input with linkage information, matching follows the extracted patterns.
 #'
 #' @details
 #' Passing `dynamic_motifs()` to the `motifs` argument of supported functions will:
@@ -45,7 +47,9 @@ print.dynamic_motifs_spec <- function(x, ...) {
 #'
 #' Create a specification for branch motif extraction.
 #' This should be passed to the `motifs` argument of [have_motifs()],
-#' [count_motifs()], or [match_motifs()].
+#' [count_motifs()], [match_motifs()] or [motif_dag()].
+#' For fully topological input, `ignore_linkages = TRUE` is optional.
+#' For input with linkage information, matching follows the extracted patterns.
 #'
 #' @details
 #' Passing `branch_motifs()` to the `motifs` argument of supported functions will:
@@ -99,7 +103,7 @@ print.branch_motifs_spec <- function(x, ...) {
 #' @param alignments User-provided alignments (should be NULL).
 #' @param match_degree User-provided match_degree (should be NULL).
 #' @param strict_sub User-provided strict_sub (should be TRUE).
-#' @param ignore_linkages User-provided ignore_linkages (should be FALSE).
+#' @param ignore_linkages Only permitted for patterns extracted from unlinked glycans.
 #'
 #' @returns A list with `motifs`, `alignments`, and `match_degree`.
 #' @noRd
@@ -129,7 +133,12 @@ resolve_motif_spec <- function(
       "i" = "Strict substituent matching is controlled automatically by the algorithm."
     ))
   }
-  if (ignore_linkages) {
+  # A pattern extracted from a topology already has no linkage constraints.
+  if (
+    ignore_linkages &&
+      (inherits(spec, "db_motifs_spec") ||
+        !all(structure_level(glycans) == "topological", na.rm = TRUE))
+  ) {
     cli::cli_abort(c(
       "Cannot specify {.arg ignore_linkages} when using a motif specification.",
       "i" = "Linkage matching is controlled automatically by the algorithm."

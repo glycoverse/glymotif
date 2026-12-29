@@ -41,6 +41,8 @@ and the number of carrying input rows.
 \item \code{counts} is a glycan-by-motif matrix. \code{occurrences} contains the
 corresponding unique node sets, indexed by motif then glycan.
 \item \code{glycans} and \code{ignore_linkages} record the input structures and settings.
+\code{mono_type} summarizes the input residues (concrete, generic or mixed).
+\code{topology_only} indicates that linkage and anomer constraints are absent.
 }
 
 \code{motif_parts()} returns a list with \code{parts} (IDs, parent, context label,
@@ -68,13 +70,17 @@ reduction. Use unique names for stable labels. Otherwise the input strings
 or resolved specification labels serve as IDs. Named copies of the same
 structure can have different alignments.
 
-Use concrete glycans with localized substituents and resolved internal
-linkages. Missing structures, floating groups and ambiguous residues or
-positions cause errors. An open reducing end is allowed when resolving
-its anomer would not introduce a match. Motif patterns can use wildcards.
-With \code{ignore_linkages = TRUE} internal linkage and anomer information
-is deliberately discarded. Branch specifications retain the artificial
-core for matching and omit it from occurrence node sets.
+Glycans must have a fixed topology. Generic residues such as \code{Hex} and
+\code{HexNAc} are supported when all motifs use generic residues. In this
+case a \code{Hex} match makes no claim about which hexose is present.
+Concrete glycans can also be queried with generic patterns.
+For topology alone, set \code{ignore_linkages = TRUE} or use fully unlinked
+patterns such as \verb{Hex(??-?)HexNAc(??-}. Linkage-specific queries require
+resolved internal linkages. An open reducing end is allowed when resolving
+its anomer would not introduce a match. Missing structures, floating groups
+and ambiguous substituent positions cause errors even in topology mode.
+Branch specifications retain the artificial core for matching and omit
+it from occurrence node sets.
 
 A context is the set of immediate children having at least one occurrence
 containing \strong{all} nodes of this parent occurrence on this glycan.
@@ -100,6 +106,11 @@ dag$edges
 parts <- motif_parts(dag)
 parts$occurrences
 rowSums(parts$counts[, parts$parts$parent == "LacNAc", drop = FALSE])
+
+# Generic topology with two occurrences on different arms
+g <- "NeuAc(??-?)Hex(??-?)HexNAc(??-?)[Hex(??-?)HexNAc(??-?)]Hex(??-"
+m <- c(HN = "Hex(??-?)HexNAc(??-", SHN = "NeuAc(??-?)Hex(??-?)HexNAc(??-")
+motif_parts(motif_dag(g, m, ignore_linkages = TRUE))$counts
 }
 \references{
 Zhao and Bojar, Carbohydrate Research, 110179.
