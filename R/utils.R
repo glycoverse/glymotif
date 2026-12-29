@@ -14,6 +14,7 @@
 #' @param mode Matching mode.
 #' @param strict_floating Whether matches involving floating parts or
 #'   substituents must hold across every possible localization.
+#' @param allow_duplicate_motifs Allow labelled copies in the containment graph.
 #' @param call The call environment used for errors.
 #'
 #' @return A normalized argument list for single- or multiple-motif internals.
@@ -28,6 +29,7 @@ prepare_motif_args <- function(
   strict_sub = TRUE,
   mode = "strict",
   strict_floating = TRUE,
+  allow_duplicate_motifs = FALSE,
   call = rlang::caller_env()
 ) {
   mode <- rlang::arg_match(mode, c("strict", "lenient"))
@@ -54,7 +56,7 @@ prepare_motif_args <- function(
     )
   }
 
-  if (!prepared$allow_duplicate_motifs) {
+  if (!allow_duplicate_motifs && !prepared$allow_duplicate_motifs) {
     validate_duplicate_motifs(prepared$motifs, call = call)
   }
 
