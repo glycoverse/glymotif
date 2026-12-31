@@ -260,13 +260,6 @@ here are two strategies:
 ``` r
 
 have_motif("Gal(??-?)GalNAc(??-", "Gal(a1-6)GalNAc(a1-", ignore_linkages = TRUE)
-#> Warning: Matching lower-level `glycans` against higher-level `motifs` usually returns no
-#> matches.
-#> ℹ `glycans` have "topological" structure level, while `motifs` have "intact"
-#>   structure level.
-#> ℹ Use motifs at the same structure level as the glycans, or remove motif
-#>   linkage constraints with `glyrepr::remove_linkages()`.
-#> ℹ See `?get_structure_level` for details.
 #> [1] TRUE
 ```
 

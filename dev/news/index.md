@@ -2,6 +2,23 @@
 
 ## glymotif (development version)
 
+- Motif matching avoids deprecated attribute-access arguments in igraph
+  3.0.0, while retaining compatibility with earlier versions.
+  ([@schochastics](https://github.com/schochastics),
+  [\#71](https://github.com/glycoverse/glymotif/issues/71),
+  [\#72](https://github.com/glycoverse/glymotif/issues/72))
+- [`motif_dag()`](https://glycoverse.github.io/glymotif/dev/reference/motif_dag.md)
+  and
+  [`motif_parts()`](https://glycoverse.github.io/glymotif/dev/reference/motif_dag.md)
+  support generic glycan topologies with generic motifs. Use
+  `ignore_linkages = TRUE` or fully unlinked patterns.
+  ([\#70](https://github.com/glycoverse/glymotif/issues/70))
+- New
+  [`motif_dag()`](https://glycoverse.github.io/glymotif/dev/reference/motif_dag.md)
+  orders motifs by structural containment on measured glycans, and
+  [`motif_parts()`](https://glycoverse.github.io/glymotif/dev/reference/motif_dag.md)
+  counts mutually exclusive child contexts and residual occurrences.
+  ([\#70](https://github.com/glycoverse/glymotif/issues/70))
 - [`have_motif()`](https://glycoverse.github.io/glymotif/dev/reference/have_motif.md),
   [`count_motif()`](https://glycoverse.github.io/glymotif/dev/reference/count_motif.md),
   [`match_motif()`](https://glycoverse.github.io/glymotif/dev/reference/match_motif.md),

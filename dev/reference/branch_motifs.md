@@ -4,8 +4,11 @@ Create a specification for branch motif extraction. This should be
 passed to the `motifs` argument of
 [`have_motifs()`](https://glycoverse.github.io/glymotif/dev/reference/have_motif.md),
 [`count_motifs()`](https://glycoverse.github.io/glymotif/dev/reference/count_motif.md),
+[`match_motifs()`](https://glycoverse.github.io/glymotif/dev/reference/match_motif.md)
 or
-[`match_motifs()`](https://glycoverse.github.io/glymotif/dev/reference/match_motif.md).
+[`motif_dag()`](https://glycoverse.github.io/glymotif/dev/reference/motif_dag.md).
+For fully topological input, `ignore_linkages = TRUE` is optional. For
+input with linkage information, matching follows the extracted patterns.
 
 ## Usage
 
