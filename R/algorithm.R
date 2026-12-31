@@ -166,10 +166,10 @@ core_alignment_root_can_match <- function(
   } else {
     glycan_core <- core_node(glycan)
     motif_core <- core_node(motif)
-    glycan_mono <- igraph::vertex_attr(glycan, "mono", index = glycan_core)
-    glycan_sub <- igraph::vertex_attr(glycan, "sub", index = glycan_core)
-    motif_mono <- igraph::vertex_attr(motif, "mono", index = motif_core)
-    motif_sub <- igraph::vertex_attr(motif, "sub", index = motif_core)
+    glycan_mono <- graph_vertex_attr(glycan, "mono", index = glycan_core)
+    glycan_sub <- graph_vertex_attr(glycan, "sub", index = glycan_core)
+    motif_mono <- graph_vertex_attr(motif, "mono", index = motif_core)
+    motif_sub <- graph_vertex_attr(motif, "sub", index = motif_core)
   }
 
   match_residue(

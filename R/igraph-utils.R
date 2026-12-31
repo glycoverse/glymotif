@@ -1,7 +1,8 @@
 # Vertex and edge sequences retain weak references to their graph until the
 # graph itself is collected (https://github.com/igraph/rigraph/issues/288).
 # These helpers pass plain integer indices so repeated work on a long-lived
-# glycan graph does not accumulate those references.
+# glycan graph does not accumulate those references. Pass the index by
+# position because igraph 3.0.0 renamed it to vertices/edges.
 graph_vertex_ids <- function(graph) {
   seq_len(igraph::vcount(graph))
 }
@@ -14,14 +15,14 @@ graph_vertex_attr <- function(graph, name, index = NULL) {
   if (is.null(index)) {
     index <- graph_vertex_ids(graph)
   }
-  igraph::vertex_attr(graph, name, index = as.integer(index))
+  igraph::vertex_attr(graph, name, as.integer(index))
 }
 
 graph_edge_attr <- function(graph, name, index = NULL) {
   if (is.null(index)) {
     index <- graph_edge_ids(graph)
   }
-  igraph::edge_attr(graph, name, index = as.integer(index))
+  igraph::edge_attr(graph, name, as.integer(index))
 }
 
 graph_degree <- function(graph, mode = "all") {
