@@ -9,7 +9,7 @@ test_that("integer graph helpers preserve igraph results", {
     igraph::vertex_attr(
       graph,
       "mono",
-      index = seq_len(igraph::vcount(graph))
+      seq_len(igraph::vcount(graph))
     )
   )
   expect_identical(
@@ -17,7 +17,7 @@ test_that("integer graph helpers preserve igraph results", {
     igraph::edge_attr(
       graph,
       "linkage",
-      index = seq_len(igraph::ecount(graph))
+      seq_len(igraph::ecount(graph))
     )
   )
   expect_identical(
@@ -32,6 +32,19 @@ test_that("integer graph helpers preserve igraph results", {
     graph_subcomponent_ids(graph, 3L, mode = "out"),
     as.integer(igraph::subcomponent(graph, 3L, mode = "out"))
   )
+})
+
+test_that("indexed graph attributes avoid deprecated igraph arguments", {
+  graph <- igraph::make_ring(3, directed = FALSE)
+  graph <- igraph::set_vertex_attr(graph, "mono", value = c("A", "B", "C"))
+  graph <- igraph::set_edge_attr(graph, "linkage", value = c("a", "b", "c"))
+
+  expect_no_warning(vertices <- graph_vertex_attr(graph, "mono", c(3L, 1L)))
+  expect_no_warning(edges <- graph_edge_attr(graph, "linkage", c(2L, 1L)))
+  expect_identical(vertices, c("C", "A"))
+  expect_identical(edges, c("b", "a"))
+  expect_identical(graph_vertex_attr(graph, "mono", integer()), character())
+  expect_identical(graph_edge_attr(graph, "linkage", integer()), character())
 })
 
 test_that("structure levels preserve glyrepr classifications", {

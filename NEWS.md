@@ -1,5 +1,6 @@
 # glymotif (development version)
 
+* Motif matching avoids deprecated attribute-access arguments in igraph 3.0.0, while retaining compatibility with earlier versions. (@schochastics, #71)
 * `motif_dag()` and `motif_parts()` support generic glycan topologies with generic motifs. Use `ignore_linkages = TRUE` or fully unlinked patterns. (#70)
 * New `motif_dag()` orders motifs by structural containment on measured glycans, and `motif_parts()` counts mutually exclusive child contexts and residual occurrences. (#70)
 * `have_motif()`, `count_motif()`, `match_motif()`, and their batch and graph variants distinguish reducing-end alditols from ordinary residues in every alignment. Use a motif such as `GalNAc-ol` to match that alditol. (#68)

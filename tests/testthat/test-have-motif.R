@@ -1,6 +1,6 @@
 # ========== Input Data Types ==========
 test_that("wrong glycan types", {
-  glycan <- igraph::make_empty_graph()
+  glycan <- igraph::make_empty_graph(directed = TRUE)
   motif <- glyparse::parse_iupac_condensed("Gal(b1-4)GalNAc(b1-")
   expect_error(
     have_motif(glycan, motif),
@@ -11,7 +11,7 @@ test_that("wrong glycan types", {
 
 test_that("wrong motif types", {
   glycan <- glyrepr::o_glycan_core_2()
-  motif <- igraph::make_empty_graph()
+  motif <- igraph::make_empty_graph(directed = TRUE)
   expect_error(
     have_motif(glycan, motif),
     "The `motif` argument must be a scalar vector"
